@@ -1,0 +1,20 @@
+[project]
+name = "medical-agentic-chatbot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "certifi>=2026.11.20",
+    "fastapi>=0.165.0",
+    "google-genai>=3.6.1",
+    "httpx>=0.28.1",
+    "langchain-google-genai>=4.5.2",
+    "langgraph>=1.2.24",
+    "pinecone>=10.3.0",
+    "pydantic-settings>=2.16.3",
+    "pymupdf>=2.1",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
+    "tavily-python>=0.8.5",
+]
