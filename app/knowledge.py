@@ -3,6 +3,7 @@ from functools import lru_cache
 from pinecone import Pinecone, ServerlessSpec
 from app.config import settings
 from google import genai
+import time
 
 @lru_cache()
 def clients():
@@ -24,10 +25,23 @@ def ensure_index():
     return pc.index(settings.pinecone_index)
 
 def embed(texts: str):
+    # client,_=clients()
+    # response=client.models.embed_content(model=settings.gemini_embed_model, contents=texts)
+    # return [item.values for item in response.embeddings]
     client,_=clients()
-    response=client.models.embed_content(model=settings.gemini_embed_model, contents=texts)
-    return [item.values for item in response.embeddings]
-    
+    max_retries = 5
+    for attempt in range(max_retries):
+        try:
+            response = client.models.embed_content(model=settings.gemini_embed_model, contents=texts,config={"output_dimensionality": 1536})
+            return [item.values for item in response.embeddings]
+        except Exception as e:
+            if '429' in str(e) and attempt < max_retries - 1:
+                wait = 2 ** attempt * 10   # 10s, 20s, 40s, 80s...
+                print(f"Rate limited. Waiting {wait}s before retry {attempt+1}/{max_retries}...")
+                time.sleep(wait)
+            else:
+                raise
+
 def search_kb(query: str, top_k: int=5):
     index=ensure_index()
     vector=embed([query])[0]

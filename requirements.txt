@@ -10,3 +10,6 @@ pymupdf
 certifi
 google-genai
 httpx
+langchain-core
+langchain
+langgraph-checkpoint-sqlite

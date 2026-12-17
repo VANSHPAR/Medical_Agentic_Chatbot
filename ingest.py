@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 import fitz
 from app.knowledge import embed, ensure_index
-
+import time
 
 
 def chunks(text,size=1100,overlap=100):
@@ -12,6 +12,18 @@ def chunks(text,size=1100,overlap=100):
     step=size-overlap
     return [text[i:i+size] for i in range(0,len(text),step) if len(text[i:i+size])>80]
 
+
+def flush_batch(index,batch):
+    ids=[x[0] for x in batch]
+    existing=index.fetch(ids=ids).vectors
+    pending=[x for x in batch if x[0] not in existing]
+    if not pending:
+        return
+    vectors=embed([x[1] for x in batch])
+    index.upsert(vectors=[{'id':x[0],'values':v,'metadata':x[2]} for x,v in zip(pending,vectors)])
+    time.sleep(5)
+
+    
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--pdf',default='data/Medical_book.pdf')
@@ -28,15 +40,13 @@ def main():
             for part,content in enumerate(chunks(page.get_text()), start=1):
                 key=hashlib.sha256(f'{pdf.name}:{page_number}:{part}'.encode()).hexdigest()
                 batch.append((key,content,{'page':page_number,'text':content,'file':pdf.name}))
-                if len(batch)>=50:
-                    vectors=embed([x[1] for x in batch])
-                    index.upsert(vectors=[{'id':x[0],'values':v,'metadata':x[2]} for x,v in zip(batch,vectors)])
+                if len(batch)>=10:
+                    flush_batch(index,batch)
                     batch=[]
             if page_number%50==0:
                 print(f'Indexed pages:{page_number}/{len(doc)}',flush=True)
         if batch:
-           vectors=embed([x[1] for x in batch])
-           index.upsert(vectors=[{'id':x[0],'values':v,'metadata':x[2]} for x,v in zip(batch,vectors)])
+            flush_batch(index,batch)
     print('Ingestion complete.')  
 
 if __name__=='__main__': main()                     
