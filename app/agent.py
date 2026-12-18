@@ -46,7 +46,7 @@ def web_search(state):
     if not settings.tavily_api_key:
         return {'web': []}
     try:
-        data=TavilyClient(api_key=settings.tavily_api_key).search(query=state['question']+'clinical guidance',search_depth="basic",max_results=4)
+        data=TavilyClient(api_key=settings.tavily_api_key).search(query=state['question']+' clinical guidance',search_depth="basic",max_results=4)
         return {'web':[{'title':x.get('title',''),'url':x.get('url',''),'content':x.get('content','')[:1200]} for x in data.get('results',[])]}
     except Exception :
         print('Tavily search error',flush=True)
@@ -58,7 +58,7 @@ def answer(state):
     history=[]
     for msg in state.get('history',[])[-8:]:
         history.append(HumanMessage(content=msg['content']) if msg['role']=='user' else AIMessage(content=msg['content']))
-    user=f"Question: {state['question']}\nVisual observations (not diagnosis): {state.get('image_description','None')}\nHistorical PDF excerpts:\n{context or 'No relevant PAF excerpts'}\nExternal results:\n{websites or 'No external results'}"
+    user=f"Question: {state['question']}\nVisual observations (not diagnosis): {state.get('image_description','None')}\nHistorical PDF excerpts:\n{context or 'No relevant PDF excerpts'}\nExternal results:\n{websites or 'No external results'}"
     llm=ChatGoogleGenerativeAI(model=settings.gemini_chat_model,api_key=settings.google_api_key)
     response=llm.invoke([SystemMessage(content=SYSTEM_PROMPT),*history,HumanMessage(content=user)])
     return {'answer':response.text}
