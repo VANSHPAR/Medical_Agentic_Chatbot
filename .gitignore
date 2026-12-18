@@ -9,3 +9,7 @@ wheels/
 # Virtual environments
 .venv
 .env
+
+# Local SQLite database
+medical_memory.db
+medical_memory.db-*
